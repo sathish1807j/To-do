@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To-Do List</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a1a1a;
+            color: #e0e0e0;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #2d2d2d;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #6b7280;
+            border-radius: 10px;
+            border: 2px solid #2d2d2d;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #9ca3af;
+        }
+
+        .delete-btn:hover .icon-delete {
+            transform: rotate(90deg) scale(1.1);
+            transition: transform 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-black flex items-center justify-center min-h-screen p-4">
+
+    <div class="bg-gray-900 rounded-3xl shadow-2xl p-8 max-w-md w-full border border-gray-700">
+        <div class="flex items-center justify-between mb-6">
+            <h1 class="text-4xl font-extrabold text-white tracking-wide">My To-Do List</h1>
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 8v8M8 12h8"/>
+            </svg>
+        </div>
+
+        <!-- Input Section -->
+        <div class="flex space-x-2 mb-6">
+            <input id="taskInput" type="text" placeholder="Add a new task..."
+                   class="flex-1 p-4 rounded-2xl border-2 border-gray-700 bg-gray-800 text-white placeholder-gray-500
+                          focus:outline-none focus:ring-2 focus:ring-cyan-500 transition-all duration-200">
+            <button id="addTaskBtn"
+                    class="bg-cyan-500 text-white p-4 rounded-2xl shadow-lg hover:bg-cyan-600 transition-all duration-300 transform hover:scale-105 active:scale-95
+                           flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Task List -->
+        <div class="max-h-96 overflow-y-auto custom-scrollbar">
+            <ul id="taskList" class="space-y-4">
+                <!-- Tasks will be dynamically added here -->
+            </ul>
+        </div>
+    </div>
+
+    <!-- Custom Modal/Dialog Box -->
+    <div id="modal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center hidden">
+        <div class="bg-gray-800 rounded-2xl shadow-xl p-8 m-4 max-w-sm w-full border border-gray-700">
+            <p id="modalMessage" class="text-center text-xl font-medium text-gray-200 mb-6"></p>
+            <button id="modalCloseBtn" class="w-full bg-cyan-500 text-white text-lg py-3 rounded-xl hover:bg-cyan-600 transition-colors duration-200 shadow-md">OK</button>
+        </div>
+    </div>
+
+    <script>
+        
+        (function() {
+            
+            const taskInput = document.getElementById('taskInput');
+            const addTaskBtn = document.getElementById('addTaskBtn');
+            const taskList = document.getElementById('taskList');
+            const modal = document.getElementById('modal');
+            const modalMessage = document.getElementById('modalMessage');
+            const modalCloseBtn = document.getElementById('modalCloseBtn');
+
+        
+            function showModal(message) {
+                modalMessage.textContent = message;
+                modal.classList.remove('hidden');
+            }
+
+            modalCloseBtn.addEventListener('click', () => {
+                modal.classList.add('hidden');
+            });
+
+            // --- Task Management Functions ---
+            function saveTasksToLocalStorage() {
+                const tasks = [];
+                taskList.querySelectorAll('li').forEach(item => {
+                    const taskText = item.querySelector('.task-text').textContent;
+                    const isCompleted = item.classList.contains('line-through');
+                    tasks.push({ text: taskText, completed: isCompleted });
+                });
+                localStorage.setItem('tasks', JSON.stringify(tasks));
+            }
+
+            function loadTasksFromLocalStorage() {
+                const tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+                tasks.forEach(task => {
+                    createTaskElement(task.text, task.completed);
+                });
+            }
+
+            function createTaskElement(taskText, isCompleted = false) {
+                if (!taskText.trim()) {
+                    return;
+                }
+
+                // Create the list item element
+                const li = document.createElement('li');
+                li.className = 'flex items-center justify-between p-5 bg-gray-800 rounded-2xl shadow-lg transition-all duration-300 transform hover:-translate-y-1 hover:shadow-2xl';
+
+                if (isCompleted) {
+                    li.classList.add('line-through', 'text-gray-500');
+                }
+
+                // Create inner content structure
+                li.innerHTML = `
+                    <div class="flex items-center flex-1 min-w-0">
+                        <div class="flex-shrink-0 w-6 h-6 rounded-full border-2 transition-colors duration-200 mr-5 cursor-pointer flex items-center justify-center
+                            ${isCompleted ? 'bg-cyan-500 border-cyan-500' : 'bg-gray-800 border-gray-600'}">
+                             ${isCompleted ? '<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-white" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" /></svg>' : ''}
+                        </div>
+                        <span class="task-text flex-1 min-w-0 break-words text-lg font-medium">${taskText}</span>
+                    </div>
+                    <div class="flex-shrink-0 ml-4">
+                        <button class="delete-btn text-red-400 hover:text-red-500 transition-transform duration-300 focus:outline-none">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="icon-delete h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M18 6L6 18M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+                `;
+
+                // Add event listener for toggling completion
+                const checkbox = li.querySelector('.flex-shrink-0');
+                const taskTextElement = li.querySelector('.task-text');
+                checkbox.addEventListener('click', () => {
+                    const isNowCompleted = li.classList.toggle('line-through');
+                    li.classList.toggle('text-gray-500');
+                    checkbox.classList.toggle('bg-cyan-500');
+                    checkbox.classList.toggle('border-cyan-500');
+                    checkbox.classList.toggle('bg-gray-800');
+                    checkbox.classList.toggle('border-gray-600');
+
+                    if (isNowCompleted) {
+                        checkbox.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-white" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" /></svg>`;
+                    } else {
+                        checkbox.innerHTML = '';
+                    }
+
+                    saveTasksToLocalStorage();
+                });
+
+                // Add event listener for deleting a task
+                const deleteBtn = li.querySelector('.delete-btn');
+                deleteBtn.addEventListener('click', (e) => {
+                    // Stop event from bubbling up to the list item's toggle listener
+                    e.stopPropagation();
+                    li.remove();
+                    saveTasksToLocalStorage();
+                });
+
+                // Append the new task to the list
+                taskList.appendChild(li);
+            }
+
+            function addTask() {
+                const taskText = taskInput.value.trim();
+                if (taskText === '') {
+                    showModal("Please enter a task.");
+                    return;
+                }
+                createTaskElement(taskText);
+                taskInput.value = '';
+                saveTasksToLocalStorage();
+            }
+
+            // Event listeners for adding a task
+            addTaskBtn.addEventListener('click', addTask);
+            taskInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    addTask();
+                }
+            });
+
+            // Load tasks when the page loads
+            document.addEventListener('DOMContentLoaded', loadTasksFromLocalStorage);
+        })();
+    </script>
+</body>
+</html>
